@@ -1,9 +1,33 @@
 # Aavegotchi Petter - Deployment Guide
 
+## Docker (recommended local / self-host)
+
+Run both the petter backend and PetterUI dashboard with Compose:
+
+```bash
+cp .env.example .env
+# Set PETTER_PRIVATE_KEY, PETTER_ADDRESS, REPORT_SECRET, ALLOWED_ADDRESS
+
+docker compose up --build -d
+```
+
+| Service   | URL                         |
+|-----------|-----------------------------|
+| Petter    | http://localhost:3002       |
+| PetterUI  | http://localhost:3000       |
+
+PetterUI shares the petter network namespace (`network_mode: service:petter`) and reaches the API at `http://127.0.0.1:3002`. Petter data persists in the `petter-data` volume.
+
+```bash
+docker compose logs -f petter petterui
+docker compose down
+```
+
 ## Architecture
 
-- **Cloudflare Worker**: Runs the petting bot on a cron schedule (every 12 hours at 00:00 and 12:00 UTC)
-- **Vercel Dashboard**: Nuxt app with health check, stats, and bot control
+- **Petter (Node)**: Petting bot API + cron (Docker service `petter`, or PM2)
+- **PetterUI (Nuxt)**: Dashboard that proxies to the petter API (Docker service `petterui`, or Vercel)
+- **Legacy**: Cloudflare Worker + Vercel-only dashboard (sections below)
 
 ## EIP PetOperator Delegation
 
