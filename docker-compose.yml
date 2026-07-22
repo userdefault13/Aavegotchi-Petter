@@ -7,6 +7,7 @@ services:
     restart: unless-stopped
     ports:
       - "${PETTER_PORT:-3002}:3002"
+      - "${PETTERUI_PORT:-3000}:3000"
     environment:
       PORT: "3002"
       PETTER_DATA_DIR: /app/data
@@ -33,22 +34,22 @@ services:
       retries: 3
       start_period: 10s
 
+  # Sidecar: shares petter's network namespace so the UI can call
+  # http://127.0.0.1:3002 without depending on Docker bridge DNS.
   petterui:
     build:
       context: ./web
       dockerfile: Dockerfile
     container_name: aavegotchi-petterui
     restart: unless-stopped
-    ports:
-      - "${PETTERUI_PORT:-3000}:3000"
+    network_mode: "service:petter"
     environment:
       HOST: "0.0.0.0"
       PORT: "3000"
       NITRO_HOST: "0.0.0.0"
       NITRO_PORT: "3000"
-      # Service DNS inside the compose network
-      PETTER_API_URL: http://petter:3002
-      NUXT_PETTER_API_URL: http://petter:3002
+      PETTER_API_URL: http://127.0.0.1:3002
+      NUXT_PETTER_API_URL: http://127.0.0.1:3002
       REPORT_SECRET: ${REPORT_SECRET:-}
       NUXT_REPORT_SECRET: ${REPORT_SECRET:-}
       ALLOWED_ADDRESS: ${ALLOWED_ADDRESS:-}
@@ -69,18 +70,6 @@ services:
     depends_on:
       petter:
         condition: service_healthy
-    healthcheck:
-      test:
-        [
-          "CMD",
-          "node",
-          "-e",
-          "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
-        ]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 20s
 
 volumes:
   petter-data:

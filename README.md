@@ -69,7 +69,7 @@ docker compose up --build -d
 - **Petter API**: http://localhost:3002 (`/health`)
 - **PetterUI**: http://localhost:3000
 
-Inside Compose, the UI talks to the petter service at `http://petter:3002`.
+PetterUI runs as a sidecar sharing the petter container network and calls the API at `http://127.0.0.1:3002`.
 
 ```bash
 docker compose logs -f

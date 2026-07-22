@@ -16,7 +16,7 @@ docker compose up --build -d
 | Petter    | http://localhost:3002       |
 | PetterUI  | http://localhost:3000       |
 
-The UI container reaches the petter over the Compose network (`PETTER_API_URL=http://petter:3002`). Petter data persists in the `petter-data` volume.
+PetterUI shares the petter network namespace (`network_mode: service:petter`) and reaches the API at `http://127.0.0.1:3002`. Petter data persists in the `petter-data` volume.
 
 ```bash
 docker compose logs -f petter petterui
