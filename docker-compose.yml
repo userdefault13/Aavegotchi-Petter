@@ -1,0 +1,86 @@
+services:
+  petter:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: aavegotchi-petter
+    restart: unless-stopped
+    ports:
+      - "${PETTER_PORT:-3002}:3002"
+    environment:
+      PORT: "3002"
+      PETTER_DATA_DIR: /app/data
+      PETTER_PRIVATE_KEY: ${PETTER_PRIVATE_KEY:-}
+      PETTER_ADDRESS: ${PETTER_ADDRESS:-}
+      REPORT_SECRET: ${REPORT_SECRET:-}
+      BASE_RPC_URL: ${BASE_RPC_URL:-https://mainnet.base.org}
+      CRON_SCHEDULE: ${CRON_SCHEDULE:-0 * * * *}
+      KV_REST_API_URL: ${KV_REST_API_URL:-}
+      KV_REST_API_TOKEN: ${KV_REST_API_TOKEN:-}
+      PETTER_BALANCE_ADDRESS: ${PETTER_BALANCE_ADDRESS:-}
+    volumes:
+      - petter-data:/app/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3002/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  petterui:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    container_name: aavegotchi-petterui
+    restart: unless-stopped
+    ports:
+      - "${PETTERUI_PORT:-3000}:3000"
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "3000"
+      NITRO_HOST: "0.0.0.0"
+      NITRO_PORT: "3000"
+      # Service DNS inside the compose network
+      PETTER_API_URL: http://petter:3002
+      NUXT_PETTER_API_URL: http://petter:3002
+      REPORT_SECRET: ${REPORT_SECRET:-}
+      NUXT_REPORT_SECRET: ${REPORT_SECRET:-}
+      ALLOWED_ADDRESS: ${ALLOWED_ADDRESS:-}
+      NUXT_ALLOWED_ADDRESS: ${ALLOWED_ADDRESS:-}
+      NUXT_PUBLIC_ALLOWED_ADDRESS: ${ALLOWED_ADDRESS:-}
+      PRIVATE_KEY: ${PRIVATE_KEY:-}
+      NUXT_PRIVATE_KEY: ${PRIVATE_KEY:-}
+      WALLET_ADDRESS: ${WALLET_ADDRESS:-}
+      NUXT_WALLET_ADDRESS: ${WALLET_ADDRESS:-}
+      PETTER_ADDRESS: ${PETTER_ADDRESS:-}
+      NUXT_PETTER_ADDRESS: ${PETTER_ADDRESS:-}
+      BASE_RPC_URL: ${BASE_RPC_URL:-https://mainnet.base.org}
+      NUXT_BASE_RPC_URL: ${BASE_RPC_URL:-https://mainnet.base.org}
+      KV_REST_API_URL: ${KV_REST_API_URL:-}
+      NUXT_KV_REST_API_URL: ${KV_REST_API_URL:-}
+      KV_REST_API_TOKEN: ${KV_REST_API_TOKEN:-}
+      NUXT_KV_REST_API_TOKEN: ${KV_REST_API_TOKEN:-}
+    depends_on:
+      petter:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  petter-data:

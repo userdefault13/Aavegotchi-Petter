@@ -55,6 +55,27 @@ All `/api/*` routes require `X-Report-Secret` header.
 - `GET /api/errors` | `POST /api/errors/clear`
 - `GET /api/petter-balance`
 
+## Docker (Petter + PetterUI)
+
+Run the backend and Nuxt dashboard together:
+
+```bash
+cp .env.example .env
+# Edit .env: PETTER_PRIVATE_KEY, PETTER_ADDRESS, REPORT_SECRET, ALLOWED_ADDRESS
+
+docker compose up --build -d
+```
+
+- **Petter API**: http://localhost:3002 (`/health`)
+- **PetterUI**: http://localhost:3000
+
+Inside Compose, the UI talks to the petter service at `http://petter:3002`.
+
+```bash
+docker compose logs -f
+docker compose down
+```
+
 ## Deployment (PM2)
 
 ```bash

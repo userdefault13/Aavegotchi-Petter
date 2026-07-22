@@ -5,7 +5,8 @@ export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
   nitro: {
-    preset: 'vercel',
+    // Use NITRO_PRESET=node-server for Docker; default stays Vercel for existing deploys
+    preset: process.env.NITRO_PRESET || 'vercel',
   },
   modules: [
     '@nuxtjs/tailwindcss',
