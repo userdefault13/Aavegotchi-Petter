@@ -73,3 +73,14 @@ pm2 startup
 ## License
 
 MIT
+
+## Author
+
+**Julius Wong** (userDef@ult) — [userdefault.dev](https://www.userdefault.dev) · [GitHub](https://github.com/userdefault13) · [X](https://x.com/userDefault_0x)
+
+Freelance engineer working on AI agent orchestration, AI developer tooling, and Unity/WebGL
+multiplayer games. Write-up of the automation and scheduled-infrastructure work behind this project:
+[userdefault.dev/work/aavegotchi-petter](https://www.userdefault.dev/work/aavegotchi-petter).
+
+Available for freelance and contract work — [book a consult](https://www.userdefault.dev/hire),
+or read more about [AI tooling & developer infrastructure](https://www.userdefault.dev/services/ai-tooling).
