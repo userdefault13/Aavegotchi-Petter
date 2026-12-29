@@ -26,7 +26,13 @@ import { getPetterBalance } from './routes/petter-balance.js'
 import { getStats } from './routes/stats.js'
 import { getHealthApi } from './routes/health-api.js'
 import { startCron } from './cron.js'
-import { initDelegatedOwnersFromFile } from './lib/redis.js'
+import { initStore } from './lib/redis.js'
+import { stopCron } from './cron.js'
+import { getStore } from './lib/store.js'
+import { isRunInProgress } from './lib/lock.js'
+import { setShuttingDown } from './lib/pet.js'
+import { logger } from './lib/logger.js'
+import { shortError } from './lib/rpc.js'
 
 const app = createApp()
 const router = createRouter()
@@ -106,9 +112,52 @@ app.use(router)
 
 const port = parseInt(process.env.PORT || '3002', 10)
 
-await initDelegatedOwnersFromFile()
+try {
+  await initStore()
+  await getStore().update((d) => {
+    d.health.startedAt = Date.now()
+  })
+  logger.info('store.ready', 'Local store ready', { kind: getStore().kind, path: getStore().location() })
+} catch (err) {
+  // Keep serving /health (which reports the store problem) and keep retrying on each run.
+  logger.error('store.unavailable', 'Store not available at startup; petting runs will retry', { error: shortError(err) })
+}
+if (process.env.KV_REST_API_URL || process.env.KV_REST_API_TOKEN) {
+  logger.warn('config.upstash_ignored', 'KV_REST_API_URL / KV_REST_API_TOKEN are set but ignored: Upstash is no longer used')
+}
 startCron()
 
-createServer(toNodeListener(app)).listen(port, '0.0.0.0', () => {
-  console.log(`Aavegotchi Petter running at http://localhost:${port}`)
+const server = createServer(toNodeListener(app))
+server.listen(port, '0.0.0.0', () => {
+  logger.info('server.listening', `Aavegotchi Petter listening on port ${port}`, { port })
 })
+
+// Graceful shutdown: stop scheduling, refuse new runs, let an in-flight run finish.
+let shuttingDown = false
+async function shutdown(signal: string): Promise<void> {
+  if (shuttingDown) return
+  shuttingDown = true
+  logger.info('server.shutdown', `Received ${signal}; shutting down`, { signal })
+  setShuttingDown(true)
+  await stopCron()
+  server.close()
+  const deadline = Date.now() + parseInt(process.env.SHUTDOWN_GRACE_MS || '60000', 10)
+  while (isRunInProgress() && Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, 500))
+  }
+  if (isRunInProgress()) {
+    logger.warn('server.shutdown_timeout', 'In-flight run did not finish before shutdown grace period; a pending tx (if any) is checked on next start')
+  }
+  logger.info('server.stopped', 'Shutdown complete')
+  process.exit(0)
+}
+process.on('SIGTERM', () => void shutdown('SIGTERM'))
+process.on('SIGINT', () => void shutdown('SIGINT'))
+process.on('unhandledRejection', (reason) => {
+  logger.error('process.unhandled_rejection', 'Unhandled promise rejection', { error: shortError(reason) })
+})
+process.on('uncaughtException', (err) => {
+  logger.error('process.uncaught_exception', 'Uncaught exception; exiting so the service manager restarts petter', { error: shortError(err) })
+  process.exit(1)
+})
+

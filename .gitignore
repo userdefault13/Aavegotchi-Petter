@@ -9,3 +9,5 @@ dist/
 .env*.local
 .dev.vars
 data/
+# Local petter store and run lock
+data/

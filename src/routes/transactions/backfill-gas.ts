@@ -1,5 +1,6 @@
 import type { H3Event } from 'h3'
 import { getTransactions, setTransactions } from '../../lib/redis.js'
+import { getPublicClient } from '../../lib/rpc.js'
 import { requireApiAuth } from '../../lib/auth.js'
 
 interface RpcReceipt {
@@ -8,25 +9,19 @@ interface RpcReceipt {
   gasPrice?: string
 }
 
-async function fetchReceipt(rpcUrl: string, txHash: string): Promise<RpcReceipt | null> {
-  const res = await fetch(rpcUrl, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      jsonrpc: '2.0',
-      id: 1,
-      method: 'eth_getTransactionReceipt',
-      params: [txHash],
-    }),
-  })
-  const data = (await res.json()) as { result?: RpcReceipt }
-  return data.result ?? null
+async function fetchReceipt(_rpcUrl: string, txHash: string): Promise<RpcReceipt | null> {
+  const receipt = await getPublicClient().getTransactionReceipt({ hash: txHash as `0x${string}` })
+  if (!receipt) return null
+  return {
+    gasUsed: receipt.gasUsed.toString(),
+    effectiveGasPrice: receipt.effectiveGasPrice?.toString(),
+  }
 }
 
 export async function postTransactionsBackfillGas(event: H3Event) {
   requireApiAuth(event)
 
-  const rpcUrl = process.env.BASE_RPC_URL || 'https://mainnet.base.org'
+  const rpcUrl = ''
 
   const transactions = await getTransactions(100)
   const needsBackfill = transactions.filter((t) => !t.gasCostWei)
