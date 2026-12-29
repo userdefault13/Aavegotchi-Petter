@@ -1,0 +1,21 @@
+# Example user systemd unit for Petter (install to ~/.config/systemd/user/).
+# Compare with the unit already on the host before replacing it.
+[Unit]
+Description=Aavegotchi Petter (auto-pet delegated gotchis)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=%h/dev/Aavegotchi-Petter
+EnvironmentFile=%h/dev/Aavegotchi-Petter/.env
+Environment=PETTER_DATA_DIR=%h/dev/Aavegotchi-Petter/data
+ExecStart=/usr/bin/env node dist/index.js
+Restart=always
+RestartSec=15
+KillSignal=SIGTERM
+TimeoutStopSec=90
+
+[Install]
+WantedBy=default.target

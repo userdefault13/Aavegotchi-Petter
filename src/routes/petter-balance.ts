@@ -1,6 +1,6 @@
 import type { H3Event } from 'h3'
-import { createPublicClient, http, formatEther } from 'viem'
-import { base } from 'viem/chains'
+import { formatEther } from 'viem'
+import { getPublicClient } from '../lib/rpc.js'
 import { requireApiAuth } from '../lib/auth.js'
 
 export async function getPetterBalance(event: H3Event) {
@@ -13,12 +13,7 @@ export async function getPetterBalance(event: H3Event) {
   if (!addr || !addr.startsWith('0x')) {
     return { balance: '0', address: petterAddress, balanceAddress: null }
   }
-
-  const baseRpcUrl = process.env.BASE_RPC_URL || 'https://mainnet.base.org'
-  const client = createPublicClient({
-    chain: base,
-    transport: http(baseRpcUrl),
-  })
+  const client = getPublicClient()
 
   const balance = await client.getBalance({ address: addr as `0x${string}` })
   const eth = parseFloat(formatEther(balance)).toFixed(4)

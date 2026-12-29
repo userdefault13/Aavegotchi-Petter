@@ -1,8 +1,8 @@
 import type { H3Event } from 'h3'
 import { getQuery } from 'h3'
-import { createPublicClient, http, parseAbi } from 'viem'
-import { base } from 'viem/chains'
+import { parseAbi } from 'viem'
 import { isDelegatedOwner } from '../../lib/redis.js'
+import { getPublicClient } from '../../lib/rpc.js'
 import { requireApiAuth } from '../../lib/auth.js'
 
 const AAVEGOTCHI_DIAMOND = '0xA99c4B08201F2913Db8D28e71d020c4298F29dBF' as const
@@ -34,12 +34,8 @@ export async function getDelegationRegistered(event: H3Event) {
   }
 
   const petterAddress = process.env.PETTER_ADDRESS || '0x9a3E95f448f3daB367dd9213D4554444faa272F1'
-  const baseRpcUrl = process.env.BASE_RPC_URL || 'https://mainnet.base.org'
 
-  const client = createPublicClient({
-    chain: base,
-    transport: http(baseRpcUrl),
-  })
+  const client = getPublicClient()
   const approved = await client.readContract({
     address: AAVEGOTCHI_DIAMOND,
     abi: ABI,
